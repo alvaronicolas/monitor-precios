@@ -149,6 +149,22 @@ Chart.register({id:"crosshair",
   }
 });
 
+// Divisiones de tiempo en la grilla según el rango: 1M cada día, 3M/6M cada mes, 1A/3A/5A cada año
+const TIME_DIV={"1M":10,"3M":7,"6M":7,"1A":4,"3A":4,"5A":4}; // largo del prefijo de fecha a comparar (AAAA-MM-DD)
+Chart.register({id:"timeGrid",
+  beforeDatasetsDraw(chart){
+    const range=chart.canvas.id==="main-chart"?state.rangeMain:state.rangeCmp,n=TIME_DIV[range];
+    const labels=chart.data.labels,x=chart.scales.x,a=chart.chartArea;if(!n||!labels||labels.length<2)return;
+    const {ctx}=chart;ctx.save();ctx.strokeStyle=css("--line");ctx.lineWidth=1;ctx.beginPath();
+    for(let i=1;i<labels.length;i++){
+      if(labels[i].slice(0,n)===labels[i-1].slice(0,n))continue;
+      const px=Math.round((x.getPixelForValue(i-1)+x.getPixelForValue(i))/2)+.5;
+      ctx.moveTo(px,a.top);ctx.lineTo(px,a.bottom);
+    }
+    ctx.stroke();ctx.restore();
+  }
+});
+
 const fmt=(v,d)=>v==null?"—":v.toLocaleString("es-CL",{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct=v=>v==null?"—":(v>0?"+":"")+v.toLocaleString("es-CL",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
 const fdate=s=>new Date(s+"T12:00:00").toLocaleDateString("es-CL",{day:"2-digit",month:"short",year:"numeric"});
