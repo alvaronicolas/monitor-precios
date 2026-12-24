@@ -132,6 +132,22 @@ function smoothed(s,w){ // media móvil simple calculada sobre toda la serie (as
 }
 const trendLabel=w=>`Media móvil de ${w} días hábiles`;
 let mainChart,cmpChart;
+// Líneas guía (vertical y horizontal) que siguen al mouse sobre cualquier gráfico
+Chart.register({id:"crosshair",
+  afterEvent(chart,args){
+    const e=args.event,a=chart.chartArea;
+    const inside=e.type!=="mouseout"&&e.x>=a.left&&e.x<=a.right&&e.y>=a.top&&e.y<=a.bottom;
+    const prev=chart.$crosshair;chart.$crosshair=inside?{x:e.x,y:e.y}:null;
+    if(inside||prev)args.changed=true;
+  },
+  afterDatasetsDraw(chart){
+    const p=chart.$crosshair;if(!p)return;
+    const {ctx,chartArea:a}=chart;
+    ctx.save();ctx.strokeStyle=css("--muted");ctx.globalAlpha=.8;ctx.lineWidth=1;ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.moveTo(p.x,a.top);ctx.lineTo(p.x,a.bottom);ctx.moveTo(a.left,p.y);ctx.lineTo(a.right,p.y);ctx.stroke();
+    ctx.restore();
+  }
+});
 
 const fmt=(v,d)=>v==null?"—":v.toLocaleString("es-CL",{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct=v=>v==null?"—":(v>0?"+":"")+v.toLocaleString("es-CL",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
